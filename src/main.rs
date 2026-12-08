@@ -6,9 +6,7 @@ use std::fs;
 use std::process;
 
 fn main() {
-    let args: Vec<String> = env::args().collect();
-
-    let config = Config::build(&args).unwrap_or_else(|err| {
+    let config = Config::build(env::args()).unwrap_or_else(|err| {
         eprintln!("Some error parsing arguments: {}", err);
         process::exit(1);
     });
@@ -26,38 +24,37 @@ struct Config {
 }
 
 impl Config {
-    fn build(args: &[String]) -> Result<Config, &'static str> {
-        if args.len() < 3 {
-            return Err("Insufficient aruments");
-        }
+    fn build(mut args: impl Iterator<Item = String>) -> Result<Config, &'static str> {
+        args.next();
 
-        if args.len() < 4 {
+        let query = match args.next() {
+            Some(arg) => arg,
+            None => return Err("Didn't get a query string"),
+        };
+
+        let file_path = match args.next() {
+            Some(arg) => arg,
+            None => return Err("Didn't get a file_path string"),
+        };
+
+        let ignore_case = match args.next() {
+            Some(arg) => arg,
+            None => return Err("Didn't get a ignore_case string"),
+        };
+
+        if ignore_case.contains("true") {
             Ok(Config {
-                query: args[1].clone(),
-                file_path: args[2].clone(),
-                ignore_case: false,
-            })
-        } else if args[3].contains("true") {
-            Ok(Config {
-                query: args[1].clone(),
-                file_path: args[2].clone(),
+                query,
+                file_path,
                 ignore_case: true,
             })
         } else {
             Ok(Config {
-                query: args[1].clone(),
-                file_path: args[2].clone(),
+                query,
+                file_path,
                 ignore_case: false,
             })
         }
-
-        //         let ignore_case = env::var("IGNORE_CASE").is_ok();
-        //
-        //         Ok(Config {
-        //             query: args[1].clone(),
-        //             file_path: args[2].clone(),
-        //             ignore_case,
-        //         })
     }
 }
 
