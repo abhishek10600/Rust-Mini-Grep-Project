@@ -1,4 +1,5 @@
 use mini_grep::search;
+use mini_grep::search_case_insensitive;
 use std::env;
 use std::error::Error;
 use std::fs;
@@ -8,12 +9,12 @@ fn main() {
     let args: Vec<String> = env::args().collect();
 
     let config = Config::build(&args).unwrap_or_else(|err| {
-        println!("Some error parsing arguments: {}", err);
+        eprintln!("Some error parsing arguments: {}", err);
         process::exit(1);
     });
 
     if let Err(e) = run(config) {
-        println!("Application Error: {}", e);
+        eprintln!("Application Error: {}", e);
         process::exit(1);
     }
 }
@@ -21,6 +22,7 @@ fn main() {
 struct Config {
     query: String,
     file_path: String,
+    ignore_case: bool,
 }
 
 impl Config {
@@ -29,17 +31,46 @@ impl Config {
             return Err("Insufficient aruments");
         }
 
-        Ok(Config {
-            query: args[1].clone(),
-            file_path: args[2].clone(),
-        })
+        if args.len() < 4 {
+            Ok(Config {
+                query: args[1].clone(),
+                file_path: args[2].clone(),
+                ignore_case: false,
+            })
+        } else if args[3].contains("true") {
+            Ok(Config {
+                query: args[1].clone(),
+                file_path: args[2].clone(),
+                ignore_case: true,
+            })
+        } else {
+            Ok(Config {
+                query: args[1].clone(),
+                file_path: args[2].clone(),
+                ignore_case: false,
+            })
+        }
+
+        //         let ignore_case = env::var("IGNORE_CASE").is_ok();
+        //
+        //         Ok(Config {
+        //             query: args[1].clone(),
+        //             file_path: args[2].clone(),
+        //             ignore_case,
+        //         })
     }
 }
 
 fn run(config: Config) -> Result<(), Box<dyn Error>> {
     let contents = fs::read_to_string(config.file_path)?;
 
-    for line in search(&config.query, &contents) {
+    let results = if config.ignore_case {
+        search_case_insensitive(&config.query, &contents)
+    } else {
+        search(&config.query, &contents)
+    };
+
+    for line in results {
         println!("{line}");
     }
 
